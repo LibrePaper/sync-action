@@ -14,7 +14,7 @@ require_input() {
 }
 require_input "${PROJECT:-}" "the project input is missing. Set it to the project page, https://<site>/docs/<slug>."
 require_input "${LIBREPAPER_TOKEN:-}" "the token input is missing. Store a project token with the Edit role as the repository secret LIBREPAPER_TOKEN."
-require_input "${LIBREPAPER_VERSION:-}" "the version input is missing. Set it to a librepaper release tag, such as v0.0.97."
+require_input "${LIBREPAPER_VERSION:-}" "the version input is missing. Set it to a librepaper release tag, such as v0.0.98."
 require_input "${BRANCH:-}" "the branch input is missing. Set it to the branch the workflow checks out."
 
 # Only these events run the sync. Checked first, so an unknown event never
@@ -93,8 +93,10 @@ run_cli() {
 # Branch the latest web version for a person to merge, then open a pull
 # request, or comment on the one that is already open.
 open_sync_pr() {
-  git branch -f librepaper/sync refs/librepaper/main
-  git push --quiet -f origin librepaper/sync
+  if ! git push --quiet origin refs/librepaper/main:refs/heads/librepaper/sync; then
+    echo "::error::could not update librepaper/sync. Check origin permissions and inspect the remote branch. If it contains manual work, merge that work into $BRANCH through a pull request, then retire librepaper/sync before re-running this workflow." >&2
+    return 1
+  fi
   local number
   number=$(gh pr list --head librepaper/sync --state open --json number --jq '.[0].number // empty')
   if [[ -n "$number" ]]; then
@@ -168,9 +170,9 @@ fi
 status=0
 case "${GITHUB_EVENT_NAME:-}" in
 push)
-  # The checked-out commit is the one pushed. Its subject and author name the version.
-  run_cli push "$PROJECT" --branch "$BRANCH" --message "$(git log -1 --format=%s)" \
-    --author "$(git log -1 --format=%an)" || status=$?
+  # The checked-out commit is the one pushed. The CLI derives the version
+  # message and author from it, applying its normal length limits.
+  run_cli push "$PROJECT" --branch "$BRANCH" || status=$?
   if [[ $status -eq 0 ]]; then
     exit 0
   fi
