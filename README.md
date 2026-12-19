@@ -1,6 +1,6 @@
 # LibrePaper sync
 
-A composite action that keeps a Git repository and a LibrePaper web project in step. It downloads a pinned `librepaper` release and runs its `push` and `pull` commands. Nothing else needs installing.
+A composite action that keeps a Git repository and a LibrePaper web project in step. It downloads a pinned `librepaper` release, verifies the archive against the release's required `.sha256` file, and runs its `push` and `pull` commands. Nothing else needs installing.
 
 ## What it does
 
@@ -18,7 +18,7 @@ Every event finishes its own transfer, or reports what is left. The Action's own
 | --- | --- | --- | --- |
 | `project` | yes | | The project page, `https://<site>/docs/<slug>`. |
 | `token` | yes | | A project token with the Edit role. Store it as a secret. |
-| `version` | no | `v0.0.104` | The `librepaper` release tag to download. |
+| `version` | no | `v0.0.105` | The `librepaper` release tag to download. |
 | `branch` | no | `main` | The branch to sync. The workflow checks it out with `ref` set to this branch. The script stops when the checkout is on another branch or a detached HEAD. |
 
 The default `version` is the release this commit was cut with. `tools/release/version` sets it at each release. The release workflow then publishes this directory to `LibrePaper/sync-action` and moves `v1`.
@@ -58,7 +58,7 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # checkout 4.4.0
         with:
           ref: main
           fetch-depth: 0
